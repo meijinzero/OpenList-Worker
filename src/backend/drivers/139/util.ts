@@ -846,7 +846,12 @@ export class Yun139ApiClient {
     }
   }
 
-  async getDownloadUrl(contentIdOrFileId: string): Promise<string> {
+  
+async getDownloadUrl(contentIdOrFileId: string): Promise<string> {
+  const startedAt = performance.now()
+  const apiType = this.isPersonalNew() ? "personal_new" : "legacy"
+
+  try {
     if (this.isPersonalNew()) {
       const res = await this.request<PersonalDownloadResp>(
         "/file/getDownloadUrl",
@@ -863,6 +868,32 @@ export class Yun139ApiClient {
       }
       return url
     }
+
+    const res = await this.request<Yun139DownloadResp>(
+      "/orchestration/personalCloud/uploadAndDownload/v1.0/downloadRequest",
+      {
+        contentID: contentIdOrFileId,
+        commonAccountInfo: {
+          account: this.account,
+          accountType: 1,
+        },
+      },
+    )
+
+    const url = res.data?.downloadURL || res.data?.url
+    if (!url) {
+      throw new Error("Empty download URL received from 139 Cloud")
+    }
+    return url
+  } finally {
+    console.log(
+      `[139 DOWNLOAD PERF] getDownloadUrl type=${apiType} total=${(
+        performance.now() - startedAt
+      ).toFixed(1)}ms`,
+    )
+  }
+}
+
 
     const res = await this.request<Yun139DownloadResp>(
       "/orchestration/personalCloud/uploadAndDownload/v1.0/downloadRequest",
